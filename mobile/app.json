@@ -1,0 +1,11 @@
+﻿{
+  "expo": {
+    "name": "Placement Portal",
+    "slug": "placement-portal",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": ["**/*"],
+    "android": { "package": "com.college.placementportal" }
+  }
+}
