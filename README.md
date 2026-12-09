@@ -1,116 +1,219 @@
-# Online Internship & Placement Management Portal
+# PlaceHub — Online Internship & Placement Management Portal
 
-Full-stack web app (React + Node.js/Express + MongoDB). Mobile (React Native/Expo) comes in a later phase.
+A full-stack placement portal for **students**, **recruiters**, and **placement officers (admins)**.
 
-## 1) VS Code Setup (Beginner)
-1. Install: **VS Code**, **Node.js LTS**, **Git**.
-2. Open VS Code -> `File > Open Folder...` -> select this project folder.
-3. Open terminal in VS Code: `Terminal > New Terminal` (PowerShell).
-4. Check installs:
-   ```powershell
-   node -v
-   npm -v
-   git --version
-   ```
+- **Web:** React 18 + Vite + React Router
+- **Mobile:** React Native + Expo
+- **API:** Node.js + Express + JWT
+- **Database:** MongoDB + Mongoose
+- **Uploads:** Cloudinary (local disk fallback for development)
 
-## 2) Project Structure
-- `frontend/` - React (Vite) web app
-- `backend/` - Node.js + Express API
-- `mobile/` - React Native (Expo) app (later)
-- `documentation/` - report/diagrams
+Students build a profile, upload a resume, search internships/jobs, apply, track status, and receive notifications. Recruiters post opportunities, review applicants, and update statuses. Admins monitor stats, users, and job moderation.
 
-## 3) Configure Environment Variables
-### Backend
-1. Copy example env:
-   ```powershell
-   Copy-Item backend\.env.example backend\.env
-   ```
-2. Edit `backend/.env`:
-   - `MONGO_URI` = your MongoDB connection string (Atlas or local)
-   - `JWT_SECRET` = a long random secret
-   - `CLIENT_URL` = `http://localhost:5173`
+| | |
+|---|---|
+| Project report | [documentation/PROJECT_REPORT.md](documentation/PROJECT_REPORT.md) |
+| API reference | [documentation/API_REFERENCE.md](documentation/API_REFERENCE.md) |
+| Deployment guide | [documentation/DEPLOYMENT.md](documentation/DEPLOYMENT.md) |
+| Testing guide | [documentation/TESTING.md](documentation/TESTING.md) |
+| Screenshots | [documentation/SCREENSHOTS.md](documentation/SCREENSHOTS.md) |
 
-### Frontend (optional)
-Create `frontend/.env` if needed:
-```env
-VITE_API_URL=http://localhost:5001/api
+![Student dashboard](documentation/screenshots/04-student-dashboard.png)
+
+---
+
+## Project structure
+
+```text
+.
+├── frontend/          React (Vite) web app
+├── backend/           Express REST API
+├── mobile/            React Native (Expo) app
+├── documentation/     Report, API reference, deployment, testing, screenshots
+├── render.yaml        Render blueprint for the API
+└── .env.example       Root environment template
 ```
 
-## 4) Run Locally (2 terminals)
-### Terminal A - Backend
+---
+
+## Quick start
+
+### 1. Install
+
 ```powershell
 cd backend
 npm install
-# set backend/.env first (MONGO_URI, JWT_SECRET)
-npm run seed:admin   # optional: creates/updates admin from ADMIN_EMAIL/ADMIN_PASSWORD
+
+cd ..\frontend
+npm install
+```
+
+### 2. Configure the backend
+
+```powershell
+cd backend
+Copy-Item .env.example .env
+```
+
+Edit `backend/.env`:
+
+```env
+PORT=5001
+MONGO_URI=mongodb://127.0.0.1:27017/placement_portal
+JWT_SECRET=replace_with_a_long_random_secret
+JWT_EXPIRES_IN=7d
+CLIENT_URL=http://localhost:5173
+SERVER_URL=http://localhost:5001
+
+# Optional — when omitted, resumes are stored locally in backend/uploads/
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=change_this_admin_password
+DEMO_SEED_PASSWORD=change_this_demo_password
+```
+
+Use MongoDB Atlas for a cloud database, or a local MongoDB instance.
+
+### 3. Seed data (optional but recommended for demos)
+
+```powershell
+cd backend
+npm run seed:admin   # create/update admin from ADMIN_EMAIL + ADMIN_PASSWORD
+npm run seed:demo    # demo users, jobs, applications, notifications
+```
+
+Demo accounts (password = `DEMO_SEED_PASSWORD`, default `change_this_demo_password`):
+
+| Role | Email |
+|---|---|
+| Student | `student@demo.com` |
+| Recruiter | `recruiter@demo.com` |
+| Admin | `admin@demo.com` |
+
+### 4. Run
+
+Terminal A — API:
+
+```powershell
+cd backend
 npm run dev
 ```
-API health check: `http://localhost:5001/api/health`
 
-### Terminal B - Frontend
+Health check: <http://localhost:5001/api/health>
+
+Terminal B — web:
+
 ```powershell
 cd frontend
-npm install
 npm run dev
 ```
-Web app: `http://localhost:5173`
 
-### Mobile (optional)
+App: <http://localhost:5173>
+
+### 5. Mobile (optional)
+
 ```powershell
 cd mobile
 npm install
 npm run start
 ```
-Set API URL in `mobile/src/api/client.js` (emulator: `10.0.2.2`, real phone: your PC LAN IP).
 
-## 5) MongoDB Atlas Quick Setup
-1. Create free cluster at https://www.mongodb.com/atlas
-2. Database Access: create DB user/password.
-3. Network Access: allow your IP (or `0.0.0.0/0` for dev only).
-4. Connect -> Drivers -> copy connection string into `backend/.env` as `MONGO_URI`.
-   Example: `mongodb+srv://<user>:<pass>@cluster0.xxxxx.mongodb.net/placement_portal?retryWrites=true&w=majority`
+Set the API base URL in `mobile/src/api/client.js`:
 
-## 6) Step-by-Step Build Order
-1. **Phase 1 (done):** Project scaffold + health check.
-2. **Phase 2:** Auth (register/login/JWT) + User model + roles (student/recruiter/admin).
-3. **Phase 3:** Student profile + resume upload (Cloudinary).
-4. **Phase 4:** Jobs/internships CRUD + search/filter.
-5. **Phase 5:** Applications + status workflow.
-6. **Phase 6:** Recruiter dashboard (post jobs, review/shortlist).
-7. **Phase 7:** Admin dashboard (verify recruiters, approve jobs, reports).
-8. **Phase 8:** Notifications (in-app + FCM) & analytics.
-9. **Phase 9:** React Native (Expo) mobile app using same API.
-10. **Phase 10:** Testing, security hardening, deployment.
+- Android emulator: `http://10.0.2.2:5001/api`
+- Physical phone: `http://<your-PC-LAN-IP>:5001/api`
 
-## 7) Deployment
-### Backend (Render)
-1. Push code to GitHub.
-2. Render -> New Web Service -> connect repo.
-3. Root directory: `backend`
-4. Build command: `npm install`
-5. Start command: `npm start`
-6. Add env vars from `backend/.env` (set real values, no secrets in git).
-7. Set `CLIENT_URL` to your deployed frontend URL.
+The mobile app includes login/register, a role-aware dashboard, jobs + search + apply, applications + withdraw, profile, notifications, recruiter postings, posting a job, and applicant status updates.
 
-### Frontend (Vercel)
-1. Vercel -> New Project -> import same GitHub repo.
-2. Root directory: `frontend`
-3. Build command: `npm run build`
-4. Output: `dist`
-5. Env var: `VITE_API_URL=https://<your-render-backend>/api`
-6. Redeploy after env changes.
+---
 
-### Database
-- Use MongoDB Atlas for production (same as dev, with restricted IP/access).
+## Testing
 
-## 8) Git Basics
 ```powershell
-git init
-git add .
-git commit -m "Initial scaffold"
+cd backend
+npm test          # Jest + Supertest  → 3 suites / 4 tests
+
+cd ..\frontend
+npm test          # Vitest + Testing Library → 6 files / 17 tests
 ```
-Create a GitHub repo, then push (VS Code Source Control or `git remote add origin ...`).
+
+Production build:
+
+```powershell
+cd frontend
+npm run build
+npm run preview
+```
+
+The build uses route-level code splitting, so each page loads as its own chunk.
+
+See [documentation/TESTING.md](documentation/TESTING.md) for the full manual test checklist.
+
+---
+
+## Main features
+
+- **Auth:** register/login, JWT, role-based routing, automatic `401` logout and redirect.
+- **Student:** profile + resume upload, job search/filter, apply, application tracker, notifications.
+- **Recruiter:** job CRUD, applicant review, status workflow, interview scheduling API, notifications.
+- **Admin:** statistics and charts, user directory, job open/close moderation.
+- **Mobile:** dashboard, jobs, applications, profile, notifications, recruiter and applicant screens.
+- **UX:** responsive design system, loading states, empty states, accessible focus styles.
+- **Security:** bcrypt hashes, Helmet, CORS allow-list, auth rate limiting, upload validation.
+
+---
+
+## Deployment
+
+Ready-to-use configuration:
+
+- [render.yaml](render.yaml) — Render blueprint for the API
+- [frontend/vercel.json](frontend/vercel.json) — SPA rewrite for Vercel
+
+Short version:
+
+1. **MongoDB Atlas** — create a cluster and connection string.
+2. **Render** — New → Blueprint → select this repo → set `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL`, `SERVER_URL`, and optional Cloudinary/admin values.
+3. **Vercel** — import the repo, root `frontend`, build `npm run build`, output `dist`, set `VITE_API_URL=https://<render-api>/api`.
+4. Set `CLIENT_URL` on Render to the Vercel URL and redeploy.
+
+Full instructions, verification checklist, and troubleshooting: [documentation/DEPLOYMENT.md](documentation/DEPLOYMENT.md).
+
+> Cloudinary is recommended in production. Render's disk is ephemeral, so local resume uploads are for development and demos only.
+
+---
+
+## Environment variables
+
+### Backend
+
+| Variable | Required | Description |
+|---|---|---|
+| `MONGO_URI` | yes | MongoDB connection string |
+| `JWT_SECRET` | yes | Long random secret |
+| `JWT_EXPIRES_IN` | no | Token lifetime, default `7d` |
+| `CLIENT_URL` | yes | Frontend origin allowed by CORS |
+| `SERVER_URL` | production | Public API URL for locally stored resume links |
+| `CLOUDINARY_CLOUD_NAME` | no | Enables Cloudinary uploads |
+| `CLOUDINARY_API_KEY` | no | |
+| `CLOUDINARY_API_SECRET` | no | |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | no | Admin seed |
+| `DEMO_SEED_PASSWORD` | no | Demo account password |
+
+### Frontend
+
+| Variable | Description |
+|---|---|
+| `VITE_API_URL` | API base URL, e.g. `http://localhost:5001/api` |
+
+---
 
 ## Notes
-- Never commit `.env` or secrets.
-- Backend and mobile/web share the same API.
+
+- Never commit `.env` or secrets. The repository already ignores `.env` and `uploads/`.
+- MongoDB Atlas setup: create a DB user, allow your IP, and copy the driver connection string.
+- `GET /api/health` is exposed for uptime checks.
+- The web client stores the JWT in `localStorage`; for higher-security production use, migrate to `httpOnly` cookie sessions.

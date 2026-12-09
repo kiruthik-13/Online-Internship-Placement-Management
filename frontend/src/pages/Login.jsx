@@ -17,25 +17,34 @@ export default function Login() {
       const user = await login(form.email, form.password);
       nav(user.role === "admin" ? "/admin" : user.role === "recruiter" ? "/recruiter" : "/student");
     } catch (err) {
-      setError(err.response?.data?.message || "Login failed");
+      setError(err.response?.data?.message || "Login failed. Please check your details.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <main className="page">
+    <div className="page auth">
       <div className="card form-card">
-        <h1>Login</h1>
-        <p className="muted">Sign in to manage internships and placements.</p>
+        <div className="auth-header">
+          <span className="eyebrow">Welcome back</span>
+          <h1>Log in</h1>
+          <p className="muted">Sign in to manage your internships and placements.</p>
+        </div>
         {error && <div className="alert">{error}</div>}
         <form onSubmit={onSubmit} className="form">
-          <label>Email<input type="email" required value={form.email} onChange={(e)=>setForm({...form,email:e.target.value})} /></label>
-          <label>Password<input type="password" required value={form.password} onChange={(e)=>setForm({...form,password:e.target.value})} /></label>
-          <button className="btn" disabled={loading}>{loading ? "Signing in..." : "Login"}</button>
+          <label>Email address
+            <input type="email" required placeholder="you@example.com" value={form.email} onChange={(e)=>setForm({...form,email:e.target.value})} />
+          </label>
+          <label>Password
+            <input type="password" required placeholder="Enter your password" value={form.password} onChange={(e)=>setForm({...form,password:e.target.value})} />
+          </label>
+          <button className="btn block" disabled={loading}>{loading ? "Signing in..." : "Sign in"}</button>
         </form>
-        <p className="muted">No account? <Link to="/register">Register</Link></p>
+        <div className="auth-footer">
+          Don&apos;t have an account? <Link to="/register">Create one</Link>
+        </div>
       </div>
-    </main>
+    </div>
   );
 }

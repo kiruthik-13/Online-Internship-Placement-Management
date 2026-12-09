@@ -1,4 +1,5 @@
 ﻿const express = require("express");
+const path = require("path");
 const cors = require("cors");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
@@ -12,6 +13,9 @@ const adminRoutes = require("./routes/adminRoutes");
 const interviewRoutes = require("./routes/interviewRoutes");
 
 const app = express();
+
+// Render (and most hosts) terminate TLS at a proxy; trust it so req.protocol is https.
+app.set("trust proxy", 1);
 
 const clientUrl = process.env.CLIENT_URL || "http://localhost:5173";
 // Accept localhost and 127.0.0.1 forms of the configured frontend URL so local dev works from either address.
@@ -43,6 +47,9 @@ app.use("/api/applications", applicationRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/interviews", interviewRoutes);
+
+// Locally uploaded resumes (used when Cloudinary is not configured).
+app.use("/uploads", express.static(path.join(__dirname, "uploads"), { maxAge: "1d" }));
 
 app.use((req, res) => {
   res.status(404).json({ message: "Route not found" });

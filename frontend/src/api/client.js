@@ -12,5 +12,21 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-export default api;
+export const handleResponseError = (error) => {
+  const status = error.response?.status;
+  const url = error.config?.url || "";
+  const isLoginAttempt = url.includes("/auth/login") || url.includes("/auth/register");
 
+  // An expired or invalid session should clear local auth state and let
+  // ProtectedRoute send the user back to the login screen.
+  if (status === 401 && !isLoginAttempt) {
+    localStorage.removeItem("token");
+    window.dispatchEvent(new Event("auth:unauthorized"));
+  }
+
+  return Promise.reject(error);
+};
+
+api.interceptors.response.use((response) => response, handleResponseError);
+
+export default api;

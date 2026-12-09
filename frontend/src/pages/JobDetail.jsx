@@ -1,5 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  MapPin,
+  Clock,
+  BriefcaseBusiness,
+  CalendarDays,
+  IndianRupee,
+  GraduationCap,
+  CheckCircle2,
+} from "lucide-react";
 import api from "../api/client";
 import { useAuth } from "../context/AuthContext";
 
@@ -25,51 +35,145 @@ export default function JobDetail() {
     try {
       await api.post("/applications", { jobId: id, coverNote });
       setMsg("Application submitted successfully.");
+      setCoverNote("");
     } catch (e) {
       setErr(e.response?.data?.message || "Failed to apply");
     } finally { setApplying(false); }
   };
 
-  if (loading) return <main className="page"><p>Loading...</p></main>;
-  if (!job) return <main className="page"><div className="card"><div className="alert">{err || "Job not found"}</div><Link to="/jobs">Back</Link></div></main>;
+  if (loading) {
+    return <div className="page"><p className="muted">Loading job...</p></div>;
+  }
+
+  if (!job) {
+    return (
+      <div className="page page-narrow">
+        <div className="card">
+          <div className="alert">{err || "Job not found"}</div>
+          <Link className="btn secondary" to="/jobs"><ArrowLeft size={16} /> Back to jobs</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const statusClass = job.status === "open" ? "tag green" : "tag red";
+  const isStudent = user?.role === "student";
+  const canApply = isStudent && job.status === "open";
 
   return (
-    <main className="page">
-      <div className="card" style={{ maxWidth: 800 }}>
-        <div className="topbar">
-          <div>
-            <p className="muted small">{job.companyName}</p>
-            <h1>{job.title}</h1>
-            <p className="muted">{job.location || "Location N/A"} · {job.mode} · {job.type}</p>
-          </div>
-          <Link className="btn secondary" to="/jobs">Back to Jobs</Link>
-        </div>
-        {err && <div className="alert">{err}</div>}
-        {msg && <div className="notice">{msg}</div>}
-        <div className="tags" style={{ marginBottom: 12 }}>
-          {(job.skillsRequired || []).map((s) => <span key={s} className="tag gray">{s}</span>)}
-        </div>
-        <p><strong>Stipend/Salary:</strong> {job.salaryOrStipend || "Not specified"}</p>
-        <p><strong>Deadline:</strong> {new Date(job.deadline).toLocaleDateString()}</p>
-        <p><strong>Status:</strong> {job.status}</p>
-        <h2 className="h2" style={{ marginTop: 16 }}>Description</h2>
-        <p style={{ whiteSpace: "pre-wrap" }}>{job.description}</p>
-        <h2 className="h2" style={{ marginTop: 16 }}>Eligibility</h2>
-        <p className="muted">Min CGPA: {job.eligibility?.minCgpa || "Any"} · Dept: {(job.eligibility?.departments || []).join(", ") || "Any"} · Year: {job.eligibility?.graduationYear || "Any"}</p>
+    <div className="page">
+      <Link to="/jobs" className="back-link"><ArrowLeft size={16} /> Back to jobs</Link>
 
-        {user?.role === "student" && job.status === "open" && (
-          <div style={{ marginTop: 20 }}>
-            <h2 className="h2">Apply</h2>
-            <p className="muted small">Your saved resume (from profile) will be attached.</p>
-            <label>Cover note (optional)
-              <textarea value={coverNote} onChange={(e)=>setCoverNote(e.target.value)} rows={3} style={{ padding:10, border:"1px solid #d1d5db", borderRadius:8, font:"inherit", width:"100%" }} />
-            </label>
-            <div style={{ marginTop: 10 }}>
-              <button className="btn" onClick={apply} disabled={applying}>{applying ? "Submitting..." : "Apply Now"}</button>
+      <div className="page-header">
+        <span className="eyebrow">{job.companyName}</span>
+        <h1>{job.title}</h1>
+        <div className="inline-meta">
+          <span><MapPin size={15} /> {job.location || "Location not specified"}</span>
+          <span><BriefcaseBusiness size={15} /> <span className="cap">{job.type}</span></span>
+          <span><Clock size={15} /> <span className="cap">{job.mode}</span></span>
+          <span className={statusClass}>{job.status}</span>
+        </div>
+      </div>
+
+      {err && <div className="alert">{err}</div>}
+      {msg && <div className="notice">{msg}</div>}
+
+      <div className="detail-layout">
+        <div className="stack">
+          <div className="card">
+            <h2 className="h2">About this role</h2>
+            <p className="prewrap muted">{job.description}</p>
+            {(job.skillsRequired || []).length > 0 && (
+              <>
+                <hr className="divider" />
+                <h3 className="subhead">Skills required</h3>
+                <div className="tags" style={{ marginTop: 0 }}>
+                  {(job.skillsRequired || []).map((s) => <span key={s} className="tag gray">{s}</span>)}
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="card">
+            <h2 className="h2">Eligibility</h2>
+            <div className="meta-grid">
+              <div className="meta-item">
+                <span className="meta-label"><GraduationCap size={15} /> Minimum CGPA</span>
+                <span className="meta-value">{job.eligibility?.minCgpa || "Any"}</span>
+              </div>
+              <div className="meta-item">
+                <span className="meta-label">Departments</span>
+                <span className="meta-value">{(job.eligibility?.departments || []).join(", ") || "Any"}</span>
+              </div>
+              <div className="meta-item">
+                <span className="meta-label">Graduation year</span>
+                <span className="meta-value">{job.eligibility?.graduationYear || "Any"}</span>
+              </div>
             </div>
           </div>
-        )}
+
+          {isStudent && (
+            <div className="card">
+              <h2 className="h2">Apply for this role</h2>
+              {canApply ? (
+                <>
+                  <p className="muted small">Your saved resume (from your profile) will be attached.</p>
+                  <label>Cover note (optional)
+                    <textarea
+                      value={coverNote}
+                      onChange={(e) => setCoverNote(e.target.value)}
+                      rows={4}
+                      placeholder="Tell the recruiter why you're a good fit..."
+                    />
+                  </label>
+                  <div style={{ marginTop: 12 }}>
+                    <button className="btn" onClick={apply} disabled={applying}>
+                      {applying ? "Submitting..." : "Apply now"}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <p className="muted" style={{ margin: 0 }}>
+                  Applications are closed for this role.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
+        <aside className="stack">
+          <div className="card detail-side">
+            <h2 className="h2">Summary</h2>
+            <div className="meta-list">
+              <div className="meta-row">
+                <span><IndianRupee size={15} /> Stipend / Salary</span>
+                <strong>{job.salaryOrStipend || "Not specified"}</strong>
+              </div>
+              <div className="meta-row">
+                <span><CalendarDays size={15} /> Deadline</span>
+                <strong>{new Date(job.deadline).toLocaleDateString()}</strong>
+              </div>
+              <div className="meta-row">
+                <span><BriefcaseBusiness size={15} /> Type</span>
+                <strong className="cap">{job.type}</strong>
+              </div>
+              <div className="meta-row">
+                <span><Clock size={15} /> Mode</span>
+                <strong className="cap">{job.mode}</strong>
+              </div>
+            </div>
+            {isStudent && job.status === "open" && (
+              <>
+                <hr className="divider" />
+                <p className="muted small" style={{ display: "flex", gap: 8, alignItems: "flex-start", margin: 0 }}>
+                  <CheckCircle2 size={16} color="var(--primary)" style={{ flexShrink: 0, marginTop: 2 }} />
+                  A resume from your profile is attached automatically when you apply.
+                </p>
+              </>
+            )}
+          </div>
+        </aside>
       </div>
-    </main>
+    </div>
   );
 }

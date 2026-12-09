@@ -3,7 +3,12 @@ import { useAuth } from "../context/AuthContext";
 
 export default function ProtectedRoute({ children, roles }) {
   const { user, loading } = useAuth();
-  if (loading) return <div className="page"><p>Loading...</p></div>;
+  if (loading) return (
+    <div className="page page-loader" role="status" aria-live="polite">
+      <span className="spinner" aria-hidden="true" />
+      <span className="muted">Loading...</span>
+    </div>
+  );
   if (!user) return <Navigate to="/login" replace />;
   if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />;
   return children;

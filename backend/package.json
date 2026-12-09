@@ -8,6 +8,7 @@
     "dev": "nodemon server.js",
     "start": "node server.js",
     "seed:admin": "node seed/createAdmin.js",
+    "seed:demo": "node seed/seedDemo.js",
     "test": "jest --runInBand"
   },
   "dependencies": {

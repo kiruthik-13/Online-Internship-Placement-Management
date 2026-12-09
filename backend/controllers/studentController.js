@@ -1,3 +1,6 @@
+const path = require("path");
+const fs = require("fs/promises");
+const crypto = require("crypto");
 const StudentProfile = require("../models/StudentProfile");
 const { cloudinary, isConfigured } = require("../config/cloudinary");
 
@@ -12,6 +15,9 @@ const parseMaybeJson = (val, fallback) => {
   if (typeof val !== "string") return val;
   try { return JSON.parse(val); } catch { return fallback; }
 };
+
+const LOCAL_RESUME_DIR = path.join(__dirname, "..", "uploads", "resumes");
+const LOCAL_PUBLIC_ID_PREFIX = "local:";
 
 const getMyProfile = async (req, res, next) => {
   try {
@@ -55,36 +61,71 @@ const upsertMyProfile = async (req, res, next) => {
   }
 };
 
+const removeLocalResume = async (publicId) => {
+  if (!publicId || !publicId.startsWith(LOCAL_PUBLIC_ID_PREFIX)) return;
+  const filename = publicId.slice(LOCAL_PUBLIC_ID_PREFIX.length);
+  try {
+    await fs.unlink(path.join(LOCAL_RESUME_DIR, filename));
+  } catch (_) {
+    // Already gone — nothing to clean up.
+  }
+};
+
+const saveLocalResume = async (req, file) => {
+  await fs.mkdir(LOCAL_RESUME_DIR, { recursive: true });
+  const ext = (path.extname(file.originalname) || ".pdf").toLowerCase();
+  const filename = `user_${req.user._id}_${Date.now()}_${crypto.randomBytes(4).toString("hex")}${ext}`;
+  await fs.writeFile(path.join(LOCAL_RESUME_DIR, filename), file.buffer);
+
+  const baseUrl = (process.env.SERVER_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
+  return {
+    url: `${baseUrl}/uploads/resumes/${filename}`,
+    publicId: `${LOCAL_PUBLIC_ID_PREFIX}${filename}`,
+  };
+};
+
 const uploadResume = async (req, res, next) => {
   try {
     if (!req.file) return res.status(400).json({ message: "Resume file is required" });
-    if (!isConfigured()) {
-      return res.status(500).json({ message: "Cloudinary is not configured. Set CLOUDINARY_* in backend/.env" });
-    }
 
     const profile = await StudentProfile.findOne({ user: req.user._id });
-    const folder = "placement-portal/resumes";
+    let uploaded;
 
-    // delete old resume if present
-    if (profile && profile.resumePublicId) {
-      try { await cloudinary.uploader.destroy(profile.resumePublicId, { resource_type: "raw" }); } catch (_) {}
+    if (isConfigured()) {
+      const folder = "placement-portal/resumes";
+
+      // Delete the previous cloud resume so old files don't accumulate.
+      if (profile?.resumePublicId && !profile.resumePublicId.startsWith(LOCAL_PUBLIC_ID_PREFIX)) {
+        try { await cloudinary.uploader.destroy(profile.resumePublicId, { resource_type: "raw" }); } catch (_) {}
+      }
+
+      const result = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder, resource_type: "raw", public_id: `user_${req.user._id}_${Date.now()}` },
+          (error, uploadedFile) => (error ? reject(error) : resolve(uploadedFile))
+        );
+        stream.end(req.file.buffer);
+      });
+
+      uploaded = { url: result.secure_url, publicId: result.public_id };
+    } else {
+      // Local fallback keeps the feature usable in development and demos.
+      if (profile?.resumePublicId) await removeLocalResume(profile.resumePublicId);
+      uploaded = await saveLocalResume(req, req.file);
     }
-
-    const result = await new Promise((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream(
-        { folder, resource_type: "raw", public_id: `user_${req.user._id}_${Date.now()}` },
-        (error, uploaded) => (error ? reject(error) : resolve(uploaded))
-      );
-      stream.end(req.file.buffer);
-    });
 
     const updated = await StudentProfile.findOneAndUpdate(
       { user: req.user._id },
-      { $set: { resumeUrl: result.secure_url, resumePublicId: result.public_id }, $setOnInsert: { user: req.user._id } },
+      { $set: { resumeUrl: uploaded.url, resumePublicId: uploaded.publicId }, $setOnInsert: { user: req.user._id } },
       { new: true, upsert: true }
     ).populate("user", "name email role");
 
-    res.json({ message: "Resume uploaded", resumeUrl: updated.resumeUrl, profile: updated });
+    res.json({
+      message: "Resume uploaded",
+      resumeUrl: updated.resumeUrl,
+      storage: isConfigured() ? "cloudinary" : "local",
+      profile: updated,
+    });
   } catch (err) {
     next(err);
   }

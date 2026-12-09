@@ -1,6 +1,17 @@
 ﻿import React, { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from "react-native";
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useAuth } from "../context/AuthContext";
+import { colors } from "../theme";
 
 export default function LoginScreen({ navigation }) {
   const { login } = useAuth();
@@ -9,36 +20,74 @@ export default function LoginScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
 
   const onSubmit = async () => {
+    if (!email.trim() || !password) {
+      Alert.alert("Missing details", "Enter your email and password.");
+      return;
+    }
     setLoading(true);
     try {
       await login(email.trim(), password);
     } catch (e) {
-      Alert.alert("Login failed", e.response?.data?.message || "Check credentials");
-    } finally { setLoading(false); }
+      Alert.alert("Login failed", e.response?.data?.message || "Check your credentials.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Placement Portal</Text>
-      <Text style={styles.subtitle}>Sign in</Text>
-      <TextInput style={styles.input} placeholder="Email" autoCapitalize="none" value={email} onChangeText={setEmail} />
-      <TextInput style={styles.input} placeholder="Password" secureTextEntry value={password} onChangeText={setPassword} />
-      <TouchableOpacity style={styles.btn} onPress={onSubmit} disabled={loading}>
-        <Text style={styles.btnText}>{loading ? "Signing in..." : "Login"}</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={() => navigation.navigate("Register")}>
-        <Text style={styles.link}>No account? Register</Text>
-      </TouchableOpacity>
-    </View>
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <View style={styles.brandMark}>
+          <Text style={styles.brandMarkText}>P</Text>
+        </View>
+        <Text style={styles.title}>PlaceHub</Text>
+        <Text style={styles.subtitle}>Sign in to manage your internships and placements.</Text>
+
+        <View style={styles.card}>
+          <Text style={styles.label}>Email</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="you@example.com"
+            placeholderTextColor="#9aa8b5"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <Text style={styles.label}>Password</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter your password"
+            placeholderTextColor="#9aa8b5"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+            onSubmitEditing={onSubmit}
+          />
+          <TouchableOpacity style={[styles.btn, loading && { opacity: 0.65 }]} onPress={onSubmit} disabled={loading}>
+            <Text style={styles.btnText}>{loading ? "Signing in..." : "Sign in"}</Text>
+          </TouchableOpacity>
+        </View>
+
+        <TouchableOpacity onPress={() => navigation.navigate("Register")}>
+          <Text style={styles.link}>No account? Create one</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, justifyContent: "center", backgroundColor: "#f3f6fb" },
-  title: { fontSize: 26, fontWeight: "700", color: "#1d4ed8", marginBottom: 4 },
-  subtitle: { fontSize: 16, color: "#6b7280", marginBottom: 20 },
-  input: { backgroundColor: "#fff", borderWidth: 1, borderColor: "#d1d5db", borderRadius: 8, padding: 12, marginBottom: 12 },
-  btn: { backgroundColor: "#1d4ed8", padding: 14, borderRadius: 8, alignItems: "center", marginTop: 4 },
+  flex: { flex: 1, backgroundColor: colors.bg },
+  container: { flexGrow: 1, padding: 24, justifyContent: "center" },
+  brandMark: { width: 46, height: 46, borderRadius: 12, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", marginBottom: 14 },
+  brandMarkText: { color: "#fff", fontWeight: "800", fontSize: 20 },
+  title: { fontSize: 28, fontWeight: "800", color: colors.text, letterSpacing: -0.4 },
+  subtitle: { color: colors.muted, fontSize: 14, marginTop: 4, marginBottom: 22, lineHeight: 20 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 20 },
+  label: { fontSize: 13, fontWeight: "600", color: colors.text, marginBottom: 6 },
+  input: { backgroundColor: "#fff", borderWidth: 1, borderColor: "#ccd6e0", borderRadius: 9, paddingHorizontal: 12, paddingVertical: 12, marginBottom: 14, fontSize: 14, color: colors.text },
+  btn: { backgroundColor: colors.primary, padding: 14, borderRadius: 9, alignItems: "center", marginTop: 4 },
   btnText: { color: "#fff", fontWeight: "700" },
-  link: { color: "#1d4ed8", marginTop: 16, textAlign: "center" },
+  link: { color: colors.primary, marginTop: 18, textAlign: "center", fontWeight: "600" },
 });

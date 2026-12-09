@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { ArrowLeft, FileText, MapPin, CalendarDays } from "lucide-react";
 import api from "../api/client";
 
 const statusColor = (s) => {
@@ -31,40 +32,61 @@ export default function MyApplications() {
     } catch (e) { alert(e.response?.data?.message || "Withdraw failed"); }
   };
 
+  const activeCount = apps.filter((a) => !["Selected", "Rejected", "Withdrawn"].includes(a.status)).length;
+
   return (
-    <main className="page">
-      <div className="card" style={{ maxWidth: 900 }}>
-        <div className="topbar">
-          <div>
-            <h1>My Applications</h1>
-            <p className="muted">Track your application status.</p>
-          </div>
-          <Link className="btn secondary" to="/student">Dashboard</Link>
-        </div>
-        {err && <div className="alert">{err}</div>}
-        {loading ? <p className="muted">Loading...</p> : apps.length === 0 ? (
-          <p className="muted">No applications yet. <Link to="/jobs">Browse jobs</Link></p>
-        ) : (
-          <div className="list">
-            {apps.map((a) => (
-              <div key={a._id} className="list-item">
-                <div className="list-main">
-                  <h3 className="item-title">{a.job?.title || "Job removed"}</h3>
-                  <p className="muted small">{a.job?.companyName} · {a.job?.type} · {a.job?.location || "N/A"}</p>
-                  <div className="tags"><span className={statusColor(a.status)}>{a.status}</span></div>
-                  <p className="muted small">Applied: {new Date(a.createdAt).toLocaleDateString()}</p>
-                </div>
-                <div className="list-side">
-                  {a.job?._id && <Link className="btn secondary" to={`/jobs/${a.job._id}`}>View Job</Link>}
-                  {!["Selected","Rejected","Withdrawn"].includes(a.status) && (
-                    <button className="btn danger" onClick={() => withdraw(a._id)}>Withdraw</button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+    <div className="page">
+      <Link to="/student" className="back-link"><ArrowLeft size={16} /> Back to dashboard</Link>
+
+      <div className="page-header">
+        <span className="eyebrow">Student account</span>
+        <h1>My applications</h1>
+        <p className="muted">
+          {apps.length === 0
+            ? "Track every role you apply for in one place."
+            : `${apps.length} application${apps.length === 1 ? "" : "s"} · ${activeCount} in progress`}
+        </p>
       </div>
-    </main>
+
+      {err && <div className="alert">{err}</div>}
+
+      {loading ? (
+        <p className="muted">Loading applications...</p>
+      ) : apps.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-icon"><FileText size={22} /></div>
+          <h3>No applications yet</h3>
+          <p>Browse open opportunities and apply to get started.</p>
+          <Link className="btn" to="/jobs">Browse jobs</Link>
+        </div>
+      ) : (
+        <div className="list">
+          {apps.map((a) => (
+            <div key={a._id} className="list-item">
+              <div className="list-main">
+                <div className="item-head">
+                  <h3 className="item-title">{a.job?.title || "Job removed"}</h3>
+                  <span className={statusColor(a.status)}>{a.status}</span>
+                </div>
+                <p className="muted small inline-meta" style={{ marginTop: 4 }}>
+                  <span><MapPin size={13} /> {a.job?.companyName || "Company N/A"}</span>
+                  <span className="cap">{a.job?.type || "-"}</span>
+                  {a.job?.location && <span>{a.job.location}</span>}
+                </p>
+                <p className="muted small" style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
+                  <CalendarDays size={13} /> Applied on {new Date(a.createdAt).toLocaleDateString()}
+                </p>
+              </div>
+              <div className="list-side">
+                {a.job?._id && <Link className="btn secondary sm" to={`/jobs/${a.job._id}`}>View job</Link>}
+                {!["Selected", "Rejected", "Withdrawn"].includes(a.status) && (
+                  <button className="btn danger sm" onClick={() => withdraw(a._id)}>Withdraw</button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

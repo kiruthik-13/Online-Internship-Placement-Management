@@ -17,7 +17,7 @@ export default function Register() {
       const user = await register(form);
       nav(user.role === "recruiter" ? "/recruiter" : "/student");
     } catch (err) {
-      const msg = err.response?.data?.message || "Registration failed";
+      const msg = err.response?.data?.message || "Registration failed. Please try again.";
       setError(msg);
     } finally {
       setLoading(false);
@@ -25,25 +25,38 @@ export default function Register() {
   };
 
   return (
-    <main className="page">
+    <div className="page auth">
       <div className="card form-card">
-        <h1>Create account</h1>
-        <p className="muted">Register as a student or recruiter.</p>
+        <div className="auth-header">
+          <span className="eyebrow">Get started</span>
+          <h1>Create your account</h1>
+          <p className="muted">Join as a student or recruiter to get started.</p>
+        </div>
         {error && <div className="alert">{error}</div>}
         <form onSubmit={onSubmit} className="form">
-          <label>Full name<input required value={form.name} onChange={(e)=>setForm({...form,name:e.target.value})} /></label>
-          <label>Email<input type="email" required value={form.email} onChange={(e)=>setForm({...form,email:e.target.value})} /></label>
-          <label>Password<input type="password" minLength={6} required value={form.password} onChange={(e)=>setForm({...form,password:e.target.value})} /></label>
-          <label>Role
+          <label>Full name
+            <input required placeholder="Your full name" value={form.name} onChange={(e)=>setForm({...form,name:e.target.value})} />
+          </label>
+          <label>Email address
+            <input type="email" required placeholder="you@example.com" value={form.email} onChange={(e)=>setForm({...form,email:e.target.value})} />
+          </label>
+          <label>Password
+            <input type="password" minLength={6} required placeholder="At least 6 characters" value={form.password} onChange={(e)=>setForm({...form,password:e.target.value})} />
+            <span className="field-hint">Use at least 6 characters.</span>
+          </label>
+          <label>I am a
             <select value={form.role} onChange={(e)=>setForm({...form,role:e.target.value})}>
               <option value="student">Student</option>
-              <option value="recruiter">Recruiter</option>
+              <option value="recruiter">Recruiter / Company</option>
             </select>
           </label>
-          <button className="btn" disabled={loading}>{loading ? "Creating..." : "Register"}</button>
+          <button className="btn block" disabled={loading}>{loading ? "Creating account..." : "Create account"}</button>
         </form>
-        <p className="muted">Already have an account? <Link to="/login">Login</Link></p>
+        <div className="auth-footer">
+          Already have an account? <Link to="/login">Log in</Link>
+        </div>
+        <div className="auth-note">By registering, you agree to use this portal for legitimate placement activities.</div>
       </div>
-    </main>
+    </div>
   );
 }
